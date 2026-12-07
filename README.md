@@ -17,7 +17,7 @@
   <a href="https://github.com/kejunmao"><img src="https://img.shields.io/badge/Author%20%26%20Maintainer-KeJun-blue?style=for-the-badge" alt="Author & Maintainer"></a>
 </p>
 
-专为 uni-app 打造的 UnoCSS 预设：按当前编译平台自动选用 wind3/wind4 或 preset-applet，并内置 rem/rpx 换算、可选的 attributify 支持与 `uni-<platform>:` 平台变体。
+专为 uni-app 打造的 UnoCSS 预设：按当前编译平台自动选用 wind3/wind4、preset-applet 或 preset-uvue，并内置 rem/rpx 换算、可选的 attributify 支持与 `uni-<platform>:` 平台变体。
 
 不想看文档？直接问 AI 🤖 <a href="https://deepwiki.com/uni-helper/unocss-preset-uni"><img src="https://deepwiki.com/badge.svg" alt="Ask DeepWiki"></a>
 
@@ -27,6 +27,7 @@
 - [兼容性](#兼容性)
 - [安装](#安装)
 - [快速开始](#快速开始)
+- [uni-app x（蒸汽模式）](#uni-app-x蒸汽模式)
 - [选项](#选项)
 - [示例](#示例)
 - [API 参考](#api-参考)
@@ -38,6 +39,7 @@
 `@uni-helper/unocss-preset-uni` 是 uni-app 项目接入 UnoCSS 的预设入口。它不实现规则引擎，只按当前编译平台组装上游预设：
 
 - 小程序平台：用 [unocss-applet](https://github.com/unocss-applet/unocss-applet) 的 `presetApplet` 包裹 wind3/wind4，并做小程序语法兼容。
+- uni-app x 蒸汽模式（App 平台）：用 `presetUvue`，只输出 App 能编译的 CSS。
 - 其它平台（H5、App、快应用等）：直接用 `presetWind3`（默认）或 `presetWind4`。
 
 预设还内置以下能力：
@@ -56,7 +58,8 @@
 
 | unocss | unocss-applet | @uni-helper/unocss-preset-uni | Node.js | 备注 |
 |--------|---------------|-------------------------------|---------|------|
-| ~66.14.0 | ^0.18.1 | ~0.8.0 | >=22.12 | 当前版本；适配 unocss 66.14 与 unocss-applet 0.18 |
+| ~66.14.0 | ^0.18.1 | ~0.9.0 | >=22.12 | 当前版本；新增 uni-app x 蒸汽模式（UVUE）支持 |
+| ~66.14.0 | ^0.18.1 | ~0.8.0 | >=22.12 | 适配 unocss 66.14 与 unocss-applet 0.18 |
 | ~66.13.0 | ^0.16.2 | ~0.7.0 | >=22.12 | attributify 改为默认关闭。这是破坏性变更，见下文 |
 | ~66.12.0 | ^0.16.1 | ~0.6.0 | >=22.12 | `engines` 声明 `>=22.12`。CI 覆盖 Node.js 22 / 24 / 26 |
 | ~66.8.1 | ^0.14.0 | ^0.4.0 | >=22.12 | 起声明 `engines`。unocss-applet 0.14.0 删除了 `AppletConfig` / `UserAppletConfig` 类型 |
@@ -133,6 +136,112 @@ export default defineConfig({
 
 完整配置示例见 [uni-helper/vitesse-uni-app](https://github.com/uni-helper/vitesse-uni-app)。
 
+> uni-app x 蒸汽模式还需要扫描 `.uvue`。见 [uni-app x（蒸汽模式）](#uni-app-x蒸汽模式)。
+
+## uni-app x（蒸汽模式）
+
+本预设支持 uni-app x 蒸汽模式（Vapor）+ TypeScript + `.uvue`。
+
+支持范围只有 App 平台。蒸汽模式编译到 web 时按 VDOM 运行，仍走普通平台分支。VDOM 模式和 UTS 不在支持范围。
+
+### 自动启用
+
+构建时设置 `UNI_APP_X_VAPOR`，且 `UNI_PLATFORM` 是 App 平台，预设自动改用 `presetUvue`。
+
+HBuilderX 按 manifest 的蒸汽模式开关设置这个变量。CLI 构建如果没有进入蒸汽模式分支，可以在启动命令前手动设置：
+
+```shell
+UNI_APP_X_VAPOR=true pnpm dev:app
+```
+
+Windows 用 `cross-env` 设置。不要依赖 `.env` 文件。
+
+用 `uvue: false` 可以关闭自动切换。关闭后不保证 App 能编译。
+
+### 必需的配置
+
+UnoCSS 只扫描 `content.pipeline.include` 里的文件。默认列表没有 `.uvue`。你必须自己加上。
+
+```ts
+// uno.config.ts
+import { presetUni } from '@uni-helper/unocss-preset-uni'
+import { defineConfig } from 'unocss'
+
+export default defineConfig({
+  presets: [
+    presetUni(),
+  ],
+  content: {
+    pipeline: {
+      include: [
+        /\.uvue($|\?)/,
+        // 这个数组会替换默认列表。按工程需要补充其他扩展名。
+        /\.(vue|[cm]?[jt]sx?|html?)($|\?)/,
+      ],
+    },
+  },
+})
+```
+
+预设不能自动加这个列表。UnoCSS 的 Vite 集成在加载配置时直接读取用户的 `content.pipeline.include`，预设没有写入点。
+
+在 `main.ts` 或 `App.uvue` 引入生成的 CSS：
+
+```ts
+import 'virtual:uno.css'
+```
+
+组件默认使用样式隔离策略 2.0 的 `isolated`。全局 class 影响不到组件。需要全局样式的组件加：
+
+```ts
+defineOptions({
+  styleIsolation: 'app',
+})
+```
+
+### 预设行为
+
+`presetUvue` 只包 wind3。它在构建期做四件事：
+
+- 只保留 class 选择器（`.a`、`.a.b`、`.a, .b`）和 `page` 选择器。其他选择器被丢弃，并输出警告。
+- 只保留 `prefers-color-scheme` 媒体查询。宽度断点、`@supports`、`@container` 被丢弃。
+- 把 `--un-*-opacity` 内联成数值。把 `rgb(r g b / a)` 和 `hsl(h s l / a)` 改成 `rgba()` 和 `hsla()`。
+- 把 rem 转成 px。把 preflight 挂到 `page`。
+
+`presetUvue` 自动注册 `transformerHover` 和 strict 模式的 `transformerApplet`。你不用手动注册。
+
+蒸汽模式下，本预设强制以下行为：
+
+- 关闭 `attributify`。App 不支持属性选择器。
+- 关闭 `remRpx`。App 只支持 px 和 rpx，不需要换算。
+- `dark` 固定为 `media`。`class` 模式会生成后代选择器。
+- 只使用 wind3。`uno.preset` 的 `wind4` 被忽略，并输出警告。
+
+### 支持范围
+
+| 能力 | 支持 | 说明 |
+| --- | :---: | --- |
+| 单 class、复合 class、分组选择器 | ✅ | `.a`、`.a.b`、`.a, .b` |
+| `page` 选择器 | ✅ | preflight 和页面变量使用 |
+| `prefers-color-scheme` | ✅ | 蒸汽模式需要 HBuilderX 5.25+ |
+| `px`、`rpx` | ✅ | rem 已自动转成 px |
+| `rgba()`、`hsla()` | ✅ | 现代空格语法已转换 |
+| 关系选择器（`>`、`+`、`~`、后代） | ❌ | `space-*`、`divide-*`、`group-*`、`peer-*`、`*:` 都被丢弃 |
+| 伪类、伪元素 | ❌ | `hover:` 由 `transformerHover` 搬到 `hover-class`。其他伪类丢弃。 |
+| 属性选择器、attributify | ❌ | App 不支持 |
+| 宽度媒体查询 | ❌ | `sm:`、`md:` 等断点无效 |
+| wind4 | ❌ | wind4 依赖 `color-mix`、`@property`、`@supports` |
+
+### 其他限制
+
+- 文字样式必须写在 `<text>` 上。App 样式不继承。
+- flex 默认方向是 `column`。Web 默认方向是 `row`。
+- 单 class 的覆盖顺序按元素上的 `class` 属性顺序。Web 按样式表顺序。冲突的工具类可能跨端不一致。
+- 运行时拼接的类名不会被扫描。请写完整类名，或使用 `safelist`。
+- `bg-opacity-*` 这类只设置透明度变量的工具类会被丢弃。请改用 `bg-red-500/50`。
+- 组件默认 `isolated`。全局工具类不会进入组件。请显式设置 `styleIsolation: 'app'`。
+- 不支持 UTS 脚本和 VDOM 模式。
+
 ## 选项
 
 ### uno
@@ -146,6 +255,8 @@ export default defineConfig({
 也可以传 [@unocss-applet/preset-applet 的选项](https://github.com/unocss-applet/unocss-applet/tree/main/packages/preset-applet)。其中 `preset: 'wind3' | 'wind4'` 与 `presetOptions` 在小程序和其它平台两端都生效。此时仍视为开启。
 
 > 小程序平台自动叠加 [`@unocss/preset-legacy-compat`](https://unocss.dev/presets/legacy-compat)。它把 `color()` 里的 `oklch`、`oklab` 等新色彩空间回退成兼容写法。小程序 wxss 不支持这些色彩空间。你不需要手动配置。
+>
+> uni-app x 蒸汽模式只用 wind3。此时 `preset` 被忽略，`presetOptions` 作为 `presetUvue` 的基础选项。见 [uvue](#uvue)。
 
 ### remRpx
 
@@ -199,6 +310,35 @@ export default defineConfig({
   ],
 })
 ```
+
+### uvue
+
+- 默认值：`true`
+
+开关 uni-app x 蒸汽模式的 [@unocss-applet/preset-uvue](https://github.com/unocss-applet/unocss-applet/tree/main/packages/preset-uvue)。
+
+只在蒸汽模式下生效。其它平台忽略此项。
+
+默认开启。传 `false` 可以回退到普通平台分支。
+
+也可以传 preset-uvue 的选项。此时仍视为开启。选项与 `uno.presetOptions` 浅合并，这里的键优先。
+
+| 选项 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `remToPx` | `boolean \| { baseFontSize?: number }` | `true` | 把 rem 转成 px。App 只支持 px 和 rpx。 |
+| `normalizeColors` | `boolean` | `true` | 内联透明度变量，并规范颜色语法。 |
+| `warnUnsupported` | `boolean` | `true` | 丢弃不支持的选择器时，输出警告。 |
+| `preflightRoot` | `string \| string[]` | `['page']` | preflight 的根选择器。 |
+
+```ts
+presetUni({
+  uvue: {
+    remToPx: false,
+  },
+})
+```
+
+> 蒸汽模式强制 `dark: 'media'`，并关闭 `attributify` 和 `remRpx`。见 [uni-app x（蒸汽模式）](#uni-app-x蒸汽模式)。
 
 ## 示例
 
@@ -416,7 +556,7 @@ platforms = {
 const presetUni: PresetFactory<object, UserUniPresetOptions>
 ```
 
-创建预设。内部按当前编译平台探测一次 `PlatformProfile`，再依次调用 `resolveOptions`、`createPresets`、`createVariants`、`createTransformers` 组装结果。在 `configResolved` 里把 `transformerAttributify` **追加**到 `config.transformers`。用户已配置的 transformer 不会被覆盖。
+创建预设。内部按当前编译平台探测一次 `PlatformProfile`，再依次调用 `resolveOptions`、`createPresets`、`createVariants`、`createTransformers` 组装结果。在 `configResolved` 里把 `transformerAttributify` **追加**到 `config.transformers`。用户已配置的 transformer 不会被覆盖。蒸汽模式的 transformer 由 `presetUvue` 自己注册。
 
 - 参数：`UserUniPresetOptions`，全部可选。见[选项](#选项)。
 - 返回：UnoCSS `Preset`。
@@ -427,7 +567,9 @@ const presetUni: PresetFactory<object, UserUniPresetOptions>
 function detectPlatform(): PlatformProfile
 ```
 
-读取一次 `@uni-helper/uni-env` 的模块级常量，返回 `{ isMp, platform }`。`platform` 就是 `process.env.UNI_PLATFORM`。在非 uni-app 构建环境里（例如 VSCode 的 UnoCSS 插件），它是 `undefined`。
+读取一次 `@uni-helper/uni-env` 的模块级常量，返回 `{ isMp, isVapor, platform }`。`platform` 就是 `process.env.UNI_PLATFORM`。在非 uni-app 构建环境里（例如 VSCode 的 UnoCSS 插件），它是 `undefined`。
+
+`isVapor` 为 `true` 的条件：`UNI_APP_X_VAPOR` 已设置，且 `platform` 以 `app` 开头。web 和小程序不会进入蒸汽模式分支。
 
 ### resolveOptions
 
@@ -442,6 +584,8 @@ function resolveOptions(
 
 - `attributify` 默认关闭。只有显式开启时才注入平台默认值。小程序端忽略列表为 `['block', 'fixed']`。
 - `remRpx.mode` 两端不同。小程序端不传，其它平台为 `'rpx2rem'`。
+- `uvue` 默认开启。
+- 蒸汽模式下强制关闭 `attributify` 和 `remRpx`，并输出警告。
 
 传了具体配置时，与默认值浅合并。用户传的键优先。
 
@@ -456,12 +600,13 @@ function createPresets(
 ): Preset<any>[]
 ```
 
-按 `profile.isMp` 组装预设数组：
+按平台组装预设数组：
 
 - 小程序端：先加 `presetLegacyCompat`，再加入 `presetApplet`。
+- 蒸汽模式且 `options.uvue` 开启：加入 `presetUvue`。选项由 `uno.presetOptions` 与 `options.uvue` 浅合并。`dark` 固定为 `media`。
 - 其它平台：按 `options.uno.preset` 选 `presetWind3` 或 `presetWind4`。
 
-最后按开关追加 `presetRemRpx`、`presetAttributify`。
+最后按开关追加 `presetRemRpx`、`presetAttributify`。蒸汽模式下这两项已关闭。
 
 ### createTransformers
 
@@ -509,13 +654,18 @@ const theme: Theme // { platforms?: Record<string, string> }
 | 类型 | 说明 |
 | --- | --- |
 | `UserUniPresetOptions` | `presetUni()` 的入参，等同于 `Partial<UniPresetOptions>` |
-| `UniPresetOptions` | 完整选项形状：`uno`、`remRpx`、`attributify` |
-| `ResolvedUniPresetOptions` | `resolveOptions()` 的返回值。三项都收窄为 `false \| T` |
+| `UniPresetOptions` | 完整选项形状：`uno`、`remRpx`、`attributify`、`uvue` |
+| `ResolvedUniPresetOptions` | `resolveOptions()` 的返回值。四项都收窄为 `false \| T` |
 | `PresetAttributifyOptions` | `presetAttributify` 选项与 `transformerAttributify` 选项的交集 |
-| `PlatformProfile` | `{ isMp: boolean; platform: BuiltInPlatform \| undefined }` |
+| `PresetUvueOptions` | `@unocss-applet/preset-uvue` 的选项。`uvue` 接受它。 |
+| `PlatformProfile` | `{ isMp: boolean; isVapor: boolean; platform: BuiltInPlatform \| undefined }` |
 | `Theme` | 复用 `@unocss/preset-mini` 的 `Theme`，额外声明可选的 `platforms` 字段 |
 
 ### 破坏性变更
+
+#### v0.9.0
+
+无破坏性变更。新增 uni-app x 蒸汽模式（UVUE）支持。已有项目的输出不变。升级后请检查 `uno.config.ts`：只有蒸汽模式项目需要加 `content.pipeline.include` 的 `.uvue` 规则。
 
 #### v0.8.0
 

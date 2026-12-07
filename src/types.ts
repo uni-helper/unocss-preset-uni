@@ -1,5 +1,5 @@
 import type { presetAttributify } from 'unocss'
-import type { PresetAppletOptions, RemRpxOptions, TransformerAttributifyOptions } from 'unocss-applet'
+import type { PresetAppletOptions, PresetUvueOptions, RemRpxOptions, TransformerAttributifyOptions } from 'unocss-applet'
 
 /** presetAttributify 的选项，加上 transformerAttributify 的选项。 */
 export type PresetAttributifyOptions = Parameters<typeof presetAttributify>[number] & TransformerAttributifyOptions
@@ -37,6 +37,21 @@ export interface UniPresetOptions {
    * @example { prefixedOnly: true } // 只扫描带前缀的属性
    */
   attributify: boolean | PresetAttributifyOptions
+  /**
+   * 开关或配置 uni-app x 蒸汽模式的 `presetUvue`。
+   *
+   * 只在当前是 uni-app x 蒸汽模式（`UNI_APP_X_VAPOR` 已设置）时生效。其它平台忽略此项。
+   *
+   * 默认开启。蒸汽模式只支持 wind3，所以 `uno.preset` 的 wind4 会被忽略。
+   * `uno.presetOptions` 作为基础选项，此项的键优先。
+   * `dark` 固定为 `media`。蒸汽模式不支持 `class` 模式的后代选择器。
+   * 设为 `false` 时回退到 `presetWind3` / `presetWind4`。
+   *
+   * 蒸汽模式不支持 attributify 和 rem/rpx 换算。这两项会被强制关闭。
+   *
+   * @default true
+   */
+  uvue: boolean | PresetUvueOptions
 }
 
 export interface UserUniPresetOptions extends Partial<UniPresetOptions> {}
@@ -45,4 +60,5 @@ export interface ResolvedUniPresetOptions extends UniPresetOptions {
   uno: false | PresetAppletOptions
   attributify: false | PresetAttributifyOptions
   remRpx: false | RemRpxOptions
+  uvue: false | PresetUvueOptions
 }

@@ -6,8 +6,8 @@ import { createPresets } from '../src/presets'
 import { createTransformers } from '../src/transformers'
 import { createVariants } from '../src/variants'
 
-const mpWeixin: PlatformProfile = { isMp: true, platform: 'mp-weixin' }
-const h5: PlatformProfile = { isMp: false, platform: 'h5' }
+const mpWeixin: PlatformProfile = { isMp: true, isVapor: false, platform: 'mp-weixin' }
+const h5: PlatformProfile = { isMp: false, isVapor: false, platform: 'h5' }
 
 // UnoCSS 预设可能是 PresetFactory（definePreset 返回的函数）或已实例化的 Preset。
 // 这里把 factory 调一次拿到真实 Preset 再读 name，与 UnoCSS 合并 presets 时的处理一致。
@@ -174,7 +174,7 @@ describe('createVariants', () => {
   // 此时应剥离平台前缀、保留工具类，使编辑器能产出 CSS 并提供悬浮提示；
   // 真实生效与否仍由构建时的平台过滤决定。
   it('strips the prefix and keeps the utility when platform is unset (editor scene)', () => {
-    const match = createVariants({ isMp: false, platform: undefined })[0].match
+    const match = createVariants({ isMp: false, isVapor: false, platform: undefined })[0].match
     const r = match!('uni-weixin:mx-auto', ctx)!
     expect(r.matcher).toBe('mx-auto')
   })

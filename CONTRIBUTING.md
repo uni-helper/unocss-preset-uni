@@ -9,6 +9,7 @@
 它**不实现** UnoCSS 的规则引擎。它按当前编译平台组装上游预设。平台来自 `@uni-helper/uni-env` 的 `isMp`，分为「小程序」与「其它」两类：
 
 - 小程序平台：使用 [`unocss-applet`](https://github.com/unocss-applet/unocss-applet) 的 `presetApplet`。它包裹 wind3/wind4，并做小程序语法兼容。预设还自动叠加 `@unocss/preset-legacy-compat`（色彩空间回退）与 `transformerAttributify`（把属性写法编译成 `class`）。
+- uni-app x 蒸汽模式（App 平台）：使用同一仓库的 `presetUvue`。它只包 wind3，只输出 App 能编译的 CSS。
 - 其它平台（H5、App、快应用等）：使用 [`@unocss/preset-wind3`](https://unocss.dev/presets/wind3)（默认）或 [`@unocss/preset-wind4`](https://unocss.dev/presets/wind4)。
 
 此外，预设内置 `presetRemRpx`、`presetAttributify` 与按平台写样式的 variant（`uni-<platform>:`）。
@@ -55,19 +56,21 @@
 
 ## 架构与数据流
 
-下图展示 `presetUni()` 如何按平台组装最终交给 UnoCSS 的内容。平台来自 `@uni-helper/uni-env` 的 `isMp`。
+下图展示 `presetUni()` 如何按平台组装最终交给 UnoCSS 的内容。平台来自 `@uni-helper/uni-env` 的 `isMp` 与 `isAppXVapor`。
 
 ```mermaid
 flowchart TD
   user["用户调用<br/>presetUni(options)"]
-  detect["detectPlatform()<br/>归一化为 PlatformProfile<br/>{ isMp, platform }"]
+  detect["detectPlatform()<br/>归一化为 PlatformProfile<br/>{ isMp, isVapor, platform }"]
   resolve["resolveOptions<br/>归一化选项 + 注入平台默认值"]
   isMp{"profile.isMp<br/>(小程序?)"}
+  isVapor{"profile.isVapor<br/>且 uvue 开启?"}
 
   subgraph 预设列表
     legacy["presetLegacyCompat<br/>色彩空间回退<br/>(仅小程序)"]
     windH5["presetWind3 / presetWind4<br/>(其它平台, 按 uno.preset 选择)"]
     applet["presetApplet<br/>包裹 wind3/wind4<br/>(小程序)"]
+    uvue["presetUvue<br/>App CSS 子集<br/>(uni-app x 蒸汽模式)"]
     remrpx["presetRemRpx<br/>rem / rpx 互转"]
     attrib["presetAttributify<br/>属性选择器模式"]
   end
@@ -83,12 +86,15 @@ flowchart TD
   detect -->|profile 值向下传递| isMp
   isMp -->|是| legacy
   isMp -->|是| applet
-  isMp -->|否| windH5
+  isMp -->|否| isVapor
+  isVapor -->|是| uvue
+  isVapor -->|否| windH5
   resolve --> remrpx
   resolve --> attrib
   legacy --> uno
   windH5 --> uno
   applet --> uno
+  uvue --> uno
   remrpx --> uno
   attrib --> uno
   tf -.->|configResolved 自动挂载| uno
@@ -98,8 +104,10 @@ flowchart TD
 
 **关键点：**
 
-- 平台只在 `presetUni()` 入口探测一次。`detectPlatform()` 返回 `PlatformProfile`（`{ isMp, platform }`）。这个值向下传给 `resolveOptions`、`createPresets`、`createTransformers`、`createVariants`。builder 不再各自 import `@uni-helper/uni-env`。单测因此可以显式构造两种 profile，各跑一遍。
-- `options.uno.preset` 与 `options.uno.presetOptions` 在两端都生效。小程序端整体透传给 `presetApplet`。其它平台据此选 `presetWind3` / `presetWind4`。
+- 平台只在 `presetUni()` 入口探测一次。`detectPlatform()` 返回 `PlatformProfile`（`{ isMp, isVapor, platform }`）。这个值向下传给 `resolveOptions`、`createPresets`、`createTransformers`、`createVariants`。builder 不再各自 import `@uni-helper/uni-env`。单测因此可以显式构造各平台 profile，各跑一遍。
+- `isVapor` 为 `true` 的条件：`UNI_APP_X_VAPOR` 已设置，且平台是 App。web 端编译蒸汽模式时按 VDOM 运行，不进这个分支。
+- `options.uno.preset` 与 `options.uno.presetOptions` 在小程序端和其它平台都生效。小程序端整体透传给 `presetApplet`。其它平台据此选 `presetWind3` / `presetWind4`。蒸汽模式只支持 wind3。`presetOptions` 作为 `presetUvue` 的基础选项，`uvue` 的键优先。
+- 蒸汽模式强制关闭 `attributify` 与 `remRpx`，并把 `dark` 固定为 `media`。App 不支持属性选择器和后代选择器。App 只支持 px 和 rpx，`presetUvue` 自己把 rem 转成 px。
 - 小程序端额外叠加 `presetLegacyCompat`。小程序 wxss 不支持 `oklch`、`oklab` 等新色彩空间。该预设把 `color()` 里的色彩空间回退成兼容写法。
 - `transformerAttributify` 只有小程序平台需要。它在 `configResolved` 里自动注册。小程序 wxss 不支持属性选择器（如 `[un-text='']`），所以构建期必须把属性写法编译成 `class`。其它平台由上游 `preset-attributify` 的属性选择器直接工作。
 - `presetRemRpx` 两端默认值不同。小程序端不传 `mode`，由 `presetRemRpx` 默认走 `rem2rpx`（rem→rpx）。其它平台传 `mode: 'rpx2rem'`（保留 rem）。
@@ -110,13 +118,13 @@ flowchart TD
 | --- | --- |
 | `src/index.ts` | 发布产物的唯一入口。重新导出 `presetUni`、各 builder 与对外类型。 |
 | `src/preset-uni.ts` | 预设主入口。调用 `detectPlatform()` 探测一次平台，把 `PlatformProfile` 向下传给各 builder。组装 presets/variants/theme。在 `configResolved` 里挂载 transformer。 |
-| `src/platform.ts` | 平台探测。`detectPlatform()` 把模块级常量（`isMp`、`platform`）归一化为 `PlatformProfile`。env 导入只留在此文件。builder 通过入参拿到 profile，测试因此能覆盖两端分支。 |
-| `src/options.ts` | 把每项 `boolean \| T \| undefined` 归一化为 `false \| T`。按 `PlatformProfile` 注入平台默认值。`attributify` 默认关闭，只有显式开启时才注入 `ignoreAttributes`（小程序端为 `block` / `fixed`）。remRpx 两端 mode 不同。 |
-| `src/presets.ts` | 核心分支逻辑。按 `isMp` 在 `presetApplet` 与 `presetWind3` / `presetWind4` 间切换。小程序端叠加 `presetLegacyCompat`。再按开关加入 `presetRemRpx`、`presetAttributify`。 |
+| `src/platform.ts` | 平台探测。`detectPlatform()` 把模块级常量（`isMp`、`isAppXVapor`、`platform`）归一化为 `PlatformProfile`。env 导入只留在此文件。builder 通过入参拿到 profile，测试因此能覆盖各平台分支。 |
+| `src/options.ts` | 把每项 `boolean \| T \| undefined` 归一化为 `false \| T`。按 `PlatformProfile` 注入平台默认值。`attributify` 默认关闭，只有显式开启时才注入 `ignoreAttributes`（小程序端为 `block` / `fixed`）。remRpx 两端 mode 不同。蒸汽模式强制关闭这两项。 |
+| `src/presets.ts` | 核心分支逻辑。按 `isMp` 选 `presetApplet`，按 `isVapor` 选 `presetUvue`，其余平台选 `presetWind3` / `presetWind4`。小程序端叠加 `presetLegacyCompat`。再按开关加入 `presetRemRpx`、`presetAttributify`。 |
 | `src/transformers.ts` | 构造需自动注册的 transformer 列表。只有小程序平台且开启 attributify 时返回 `transformerAttributify`。其它情况返回空数组。 |
 | `src/variants.ts` | `uni-<platform>:` 平台条件变体。构建场景只放行当前平台，不命中时返回 undefined（无产出）。非构建场景（`UNI_PLATFORM` 未注入）剥离所有平台前缀，让 VSCode 能提供悬浮提示与补全。是否真正生效仍由构建时的平台过滤决定。 |
 | `src/theme.ts` | 由 `builtInPlatforms` 派生 `theme.platforms` 匹配表，含去掉 `mp-` 前缀的别名。`platforms` 在 `Theme` 上是可选字段。 |
-| `src/types.ts` | `UserUniPresetOptions`、`UniPresetOptions`、`ResolvedUniPresetOptions` 等对外类型。 |
+| `src/types.ts` | `UserUniPresetOptions`、`UniPresetOptions`、`ResolvedUniPresetOptions` 等对外类型。`uvue` 接受 `PresetUvueOptions`。 |
 
 ## 开发流程
 

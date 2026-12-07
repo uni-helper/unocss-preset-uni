@@ -1,6 +1,6 @@
 # unocss-preset-uni
 
-uni-app 的 UnoCSS 预设入口。它不实现规则，只按当前编译平台组装上游预设。小程序端走 `unocss-applet` 的 `presetApplet`，并叠加 `preset-legacy-compat`。其它平台走 `presetWind3` / `presetWind4`。
+uni-app 的 UnoCSS 预设入口。它不实现规则，只按当前编译平台组装上游预设。小程序端走 `unocss-applet` 的 `presetApplet`，并叠加 `preset-legacy-compat`。uni-app x 蒸汽模式走 `presetUvue`。其它平台走 `presetWind3` / `presetWind4`。
 
 ## 项目
 
@@ -22,6 +22,7 @@ pnpm typecheck            # tsc --noEmit，只检查 src
 pnpm test                 # vitest（watch 模式）
 pnpm vitest run           # vitest 单次跑完
 pnpm vitest run test/platform.test.ts   # 只跑单个文件
+pnpm vitest run test/vapor.test.ts      # 只跑蒸汽模式分支
 pnpm lint                 # eslint .
 pnpm lint:fix             # eslint . --fix
 pnpm play:h5              # npm -C playground run dev:h5
@@ -39,18 +40,20 @@ CI（`.github/workflows/ci.yml`）按顺序跑 `build` → `build:mp-weixin` →
 | --- | --- |
 | `src/index.ts` | 唯一的发布入口。`export *` 自 `preset-uni.ts` 与 `types.ts`。新增对外导出必须经过这里。 |
 | `src/preset-uni.ts` | `presetUni`（`PresetFactory`）。探测一次平台，依次调 `resolveOptions` / `createPresets` / `createVariants` / `createTransformers`。在 `configResolved` 里挂 transformer。 |
-| `src/platform.ts` | `detectPlatform()` 把 `@uni-helper/uni-env` 的 `isMp` / `platform` 归一化成 `PlatformProfile` 值。这是全仓唯一 import `@uni-helper/uni-env` 运行时变量的地方。 |
-| `src/options.ts` | `resolveOptions()` 把 `boolean \| T \| undefined` 归一成 `false \| T`，并按平台注入默认值。`attributify` 默认关闭，只有显式开启时才注入 `ignoreAttributes`。 |
-| `src/presets.ts` | `createPresets()` 按 `profile.isMp` 在 `presetApplet` 与 `presetWind3` / `presetWind4` 间选。再按开关追加 `presetRemRpx`、`presetAttributify`。 |
+| `src/platform.ts` | `detectPlatform()` 把 `@uni-helper/uni-env` 的 `isMp` / `isAppXVapor` / `platform` 归一化成 `PlatformProfile` 值。`isVapor` 还要求平台以 `app` 开头。这是全仓唯一 import `@uni-helper/uni-env` 运行时变量的地方。 |
+| `src/options.ts` | `resolveOptions()` 把 `boolean \| T \| undefined` 归一成 `false \| T`，并按平台注入默认值。`attributify` 默认关闭，只有显式开启时才注入 `ignoreAttributes`。蒸汽模式强制关闭 `attributify` 和 `remRpx`。 |
+| `src/presets.ts` | `createPresets()` 按 `profile.isMp` 选 `presetApplet`，按 `profile.isVapor` 选 `presetUvue`，其余平台选 `presetWind3` / `presetWind4`。再按开关追加 `presetRemRpx`、`presetAttributify`。 |
 | `src/transformers.ts` | `createTransformers()`。仅小程序且 `attributify` 开启时返回 `transformerAttributify`。 |
 | `src/variants.ts` | `createVariants()` 提供 `uni-<platform>:` 变体。特征：`multiPass: true`，支持 `uni-[mp-weixin]:`，带 `matchHint: { prefix: 'uni-' }`。 |
 | `src/theme.ts` | `theme` 由 `builtInPlatforms` 派生 `theme.platforms`。表内包含去 `mp-` 前缀的别名，以及 `mp` / `app` / `quickapp` 聚合项。 |
-| `src/types.ts` | `UniPresetOptions`、`UserUniPresetOptions`、`ResolvedUniPresetOptions`、`PresetAttributifyOptions`。 |
+| `src/types.ts` | `UniPresetOptions`、`UserUniPresetOptions`、`ResolvedUniPresetOptions`、`PresetAttributifyOptions`。`uvue` 接受 `PresetUvueOptions`。 |
 
 - **平台只探测一次，之后当值传。** 原因：`@uni-helper/uni-env` 在模块加载时就把 `process.env.UNI_PLATFORM` 定成常量。同一进程里切不了平台。在 builder 里重新 import env 会让分支不可测。新增 builder 请继续接收 `profile` 参数，默认参数只作兜底，不要在文件顶层读 env。`theme.ts` 例外：`builtInPlatforms` 是静态清单，各平台一致，不放进 profile。
 - **`configResolved` 是 `presetUni` 唯一的运行时副作用。** 它把 transformers 追加到 `config.transformers`。用户已配置的不能被覆盖（`test/preset-uni.test.ts` 覆盖了这条）。同名 transformer 只注册一次。
 - **`createVariants` 的平台判定是 `profile.platform.startsWith(matchPlatform)`。** 因此 `uni-mp:` 会命中所有 `mp-*`。`profile.platform === undefined` 时不做平台过滤，剥离全部前缀。这个场景指 VSCode 插件直接加载 `uno.config.ts`，剥离只为编辑器提示服务。
 - **`remRpx.mode` 两端默认不同。** 小程序端不传 `mode`，由 `presetRemRpx` 默认走 `rem2rpx`。其它平台传 `'rpx2rem'`。`resolveOptions` 里的这个差异是刻意的。改动会同时影响 README 的单位换算章节。
+- **蒸汽模式只有一个来源：`isVapor`。** 它要求 `UNI_APP_X_VAPOR` 已设置，且平台以 `app` 开头。web 端蒸汽编译按 VDOM 运行，不能走 `presetUvue`。蒸汽模式只支持 wind3。`dark` 固定为 `media`。`attributify` 和 `remRpx` 强制关闭。`.uvue` 扫描由用户配置 `content.pipeline.include`，预设改不到这个列表。
+- **`presetUvue` 的 transformer 来自它自己的 `configResolved`。** 不要把它搬进 `createTransformers`。`createTransformers` 只负责小程序的 `transformerAttributify`。
 - 选项合并是浅合并。用户传入的键覆盖默认值。数组类选项（如 `ignoreAttributes`）整体替换，不拼接。小程序端的默认忽略列表是 `['block', 'fixed']`，会替换上游默认列表。
 - `theme.platforms` 在 `Theme` 上是可选字段。`theme.ts` 派生的匹配表始终提供它。
 - playground 读的是 `dist/`。它通过 `workspace:*` 链接本包，并走 `exports`。所以改完 `src/` 要先跑 `pnpm dev` 或 `pnpm build`，playground 才能看到效果。

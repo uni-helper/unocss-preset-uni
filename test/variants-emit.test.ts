@@ -27,8 +27,8 @@ function defaultLayer(css: string): string {
 }
 
 describe('createVariants · 实际 CSS 产出', () => {
-  const mpWeixin: PlatformProfile = { isMp: true, platform: 'mp-weixin' }
-  const h5: PlatformProfile = { isMp: false, platform: 'h5' }
+  const mpWeixin: PlatformProfile = { isMp: true, isVapor: false, platform: 'mp-weixin' }
+  const h5: PlatformProfile = { isMp: false, isVapor: false, platform: 'h5' }
   let matchCss: string
   let mismatchCss: string
 
@@ -72,7 +72,7 @@ describe('createVariants · 实际 CSS 产出', () => {
 // `UNI_PLATFORM` 未注入 → platform 为 undefined。此前变体一律返回 undefined，
 // 导致 `uni-xxx:` 类在编辑器里既无补全也无悬浮提示。修复后应剥离所有平台前缀、正常产出 CSS。
 describe('createVariants · 编辑器场景（platform 未定义）', () => {
-  const editor: PlatformProfile = { isMp: false, platform: undefined }
+  const editor: PlatformProfile = { isMp: false, isVapor: false, platform: undefined }
 
   // 这里用的是内置 theme（theme.ts 从 builtInPlatforms 派生：mp、各平台全名、去 mp- 前缀的别名如 weixin）。
   // `wechat` 不在内置别名里（需用户在 uno.config.ts 自定义 theme.platforms.wechat），故不在此断言。
