@@ -1,7 +1,7 @@
 {
   "name": "@uni-helper/unocss-preset-uni",
   "type": "module",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "packageManager": "pnpm@12.26.0",
   "description": "UnoCSS preset for uni-app. Auto-switches between wind3/wind4 on H5 and preset-applet on mini-programs, with rem/rpx, attributify and per-platform variants built in.",
   "author": "KeJun",
