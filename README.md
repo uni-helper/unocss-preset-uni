@@ -35,27 +35,33 @@
 
 ## 简介
 
-`@uni-helper/unocss-preset-uni` 是 uni-app 项目接入 UnoCSS 的预设入口。它不重新实现 UnoCSS 的规则引擎，而是根据当前编译平台，在上游预设之间自动选择并组装：小程序平台走 [unocss-applet](https://github.com/unocss-applet/unocss-applet) 的 `presetApplet`（包裹 wind3/wind4 并做小程序语法兼容），其它平台（H5、App、快应用等）直接用 `presetWind3`（默认）/ `presetWind4`。
+`@uni-helper/unocss-preset-uni` 是 uni-app 项目接入 UnoCSS 的预设入口。它不实现规则引擎，只按当前编译平台组装上游预设：
 
-- 🥰 适配 uni-app 所有支持平台
-- 🚀 几乎零配置启动
-- ⚡️ 内置 `presetWind3`（默认）/ `presetWind4`，attributify 按需开启
-- ⚙️ 随时停用或自定义预设的配置
-- 🦾 按平台编写样式
+- 小程序平台：用 [unocss-applet](https://github.com/unocss-applet/unocss-applet) 的 `presetApplet` 包裹 wind3/wind4，并做小程序语法兼容。
+- 其它平台（H5、App、快应用等）：直接用 `presetWind3`（默认）或 `presetWind4`。
 
-> UnoCSS 从 v0.59 开始只提供 ESM 支持，相关信息请参考 [Pure ESM package](https://gist.github.com/sindresorhus/a39789f98801d908bbc7ff3ecc99d99c)。
+预设还内置以下能力：
+
+- 适配 uni-app 支持的所有平台。
+- 几乎零配置启动。
+- 内置 `presetWind3`（默认）/ `presetWind4`。attributify 按需开启。
+- 每一项预设都可以停用或自定义。
+- 可以按平台写样式。
+
+> UnoCSS 从 v0.59 起只提供 ESM。请参考 [Pure ESM package](https://gist.github.com/sindresorhus/a39789f98801d908bbc7ff3ecc99d99c)。
 
 ## 兼容性
 
-> 建议始终使用 Node.js 最新的 LTS 版本。
+> 建议使用 Node.js 最新的 LTS 版本。
 
 | unocss | unocss-applet | @uni-helper/unocss-preset-uni | Node.js | 备注 |
 |--------|---------------|-------------------------------|---------|------|
-| ~66.13.0 | ^0.16.2 | ~0.7.0 | >=22.12 | 当前版本；attributify 改为默认关闭，破坏性变更见下文 |
-| ~66.12.0 | ^0.16.1 | ~0.6.0 | >=22.12 | `engines` 声明 `>=22.12`，CI 覆盖 Node.js 22 / 24 / 26 |
-| ~66.8.1 | ^0.14.0 | ^0.4.0 | >=22.12 | 起声明 engines；unocss-applet 0.14.0 移除了 `AppletConfig` / `UserAppletConfig` 类型 |
-| ~66.7.5 | ^0.13.8 | ^0.3.0 | 未声明 | unocss 66.x 与 unocss-applet 0.13.x 均未声明 engines，CI 验证于 Node.js 22 |
-| >=0.58 | >=0.7 | ^0.2.8 | >=14 | peer 放宽为开放范围，Node.js 下限随所选 unocss 版本 |
+| ~66.14.0 | ^0.18.1 | ~0.8.0 | >=22.12 | 当前版本；适配 unocss 66.14 与 unocss-applet 0.18 |
+| ~66.13.0 | ^0.16.2 | ~0.7.0 | >=22.12 | attributify 改为默认关闭。这是破坏性变更，见下文 |
+| ~66.12.0 | ^0.16.1 | ~0.6.0 | >=22.12 | `engines` 声明 `>=22.12`。CI 覆盖 Node.js 22 / 24 / 26 |
+| ~66.8.1 | ^0.14.0 | ^0.4.0 | >=22.12 | 起声明 `engines`。unocss-applet 0.14.0 删除了 `AppletConfig` / `UserAppletConfig` 类型 |
+| ~66.7.5 | ^0.13.8 | ^0.3.0 | 未声明 | unocss 66.x 与 unocss-applet 0.13.x 均未声明 `engines`。CI 验证于 Node.js 22 |
+| >=0.58 | >=0.7 | ^0.2.8 | >=14 | peer 放宽为开放范围。Node.js 下限跟随所选 unocss 版本 |
 | ^0.58.0 | ^0.7.8 | ^0.2.6 | >=14 | |
 | ^0.57.7 | ^0.7.8 | ^0.2.5 | >=14 | |
 | ^0.57.1 | ^0.7.5 \|\| ^0.7.7 | ^0.2.3 | >=14 | |
@@ -67,7 +73,9 @@
 pnpm add @uni-helper/unocss-preset-uni -D
 ```
 
-`unocss` 与 `unocss-applet` 同时声明在 `dependencies` 和 `peerDependencies` 中：装本预设时会一并装好这两个包，不会出现 peer 缺失提示，也不需要手动对齐版本。想自己固定上游版本时再显式安装它们：
+本预设把 `unocss` 与 `unocss-applet` 同时写进 `dependencies` 和 `peerDependencies`。安装本预设时，这两个包会一起装好。peer 不会缺失，版本也不需要手动对齐。
+
+要自己固定上游版本时，再显式安装它们：
 
 ```shell
 pnpm add unocss unocss-applet -D
@@ -104,7 +112,7 @@ export default defineConfig({
 })
 ```
 
-用 `vite.config.mts`（不支持 HBuilderX）时可以静态导入插件，需要处理 CJS/ESM 互操作：
+用 `vite.config.mts` 时不支持 HBuilderX。此时可以静态导入插件，但要处理 CJS/ESM 互操作：
 
 ```ts
 // vite.config.mts，不支持 HBuilderX
@@ -123,7 +131,7 @@ export default defineConfig({
 })
 ```
 
-完整配置示例可参考 [uni-helper/vitesse-uni-app](https://github.com/uni-helper/vitesse-uni-app)。
+完整配置示例见 [uni-helper/vitesse-uni-app](https://github.com/uni-helper/vitesse-uni-app)。
 
 ## 选项
 
@@ -131,39 +139,50 @@ export default defineConfig({
 
 - 默认值：`true`
 
-是否启用 [@unocss/preset-wind3](https://unocss.dev/presets/wind3)（默认）/ [@unocss/preset-wind4](https://unocss.dev/presets/wind4)。对于小程序平台，使用 [@unocss-applet/preset-applet](https://github.com/unocss-applet/unocss-applet)（包裹 wind3/wind4 并做小程序语法兼容）以获取更佳支持。
+开关 [@unocss/preset-wind3](https://unocss.dev/presets/wind3)（默认）或 [@unocss/preset-wind4](https://unocss.dev/presets/wind4)。小程序平台改用 [@unocss-applet/preset-applet](https://github.com/unocss-applet/unocss-applet)。它会包裹 wind3/wind4，并做小程序语法兼容。
 
-默认启用（wind3）。要禁用，请传递 `false`。
+默认启用 wind3。传 `false` 可以禁用。
 
-除了传递 boolean 值，你也可以传递 [@unocss-applet/preset-applet 的选项](https://github.com/unocss-applet/unocss-applet/tree/main/packages/preset-applet)，其中 `preset: 'wind3' | 'wind4'` 与 `presetOptions` 在小程序与其它平台两端均生效，此时仍视为开启。
+也可以传 [@unocss-applet/preset-applet 的选项](https://github.com/unocss-applet/unocss-applet/tree/main/packages/preset-applet)。其中 `preset: 'wind3' | 'wind4'` 与 `presetOptions` 在小程序和其它平台两端都生效。此时仍视为开启。
 
-> 小程序平台会自动叠加 [`@unocss/preset-legacy-compat`](https://unocss.dev/presets/legacy-compat)，把 `color()` 中的 `oklch`/`oklab` 等新色彩空间回退为兼容写法（小程序 wxss 不支持这些色彩空间），无需手动配置。
+> 小程序平台自动叠加 [`@unocss/preset-legacy-compat`](https://unocss.dev/presets/legacy-compat)。它把 `color()` 里的 `oklch`、`oklab` 等新色彩空间回退成兼容写法。小程序 wxss 不支持这些色彩空间。你不需要手动配置。
 
 ### remRpx
 
 - 默认值：`true`
 
-是否启用 [@unocss-applet/preset-rem-rpx](https://github.com/unocss-applet/unocss-applet/tree/main/packages/preset-rem-rpx)。控制底层预设输出的 `rem` / `rpx` 互转。
+开关 [@unocss-applet/preset-rem-rpx](https://github.com/unocss-applet/unocss-applet/tree/main/packages/preset-rem-rpx)。它控制底层预设输出的 `rem` / `rpx` 互转。
 
-默认启用，两端默认 `mode` 不同：小程序端不显式传 `mode`，由 preset-rem-rpx 走默认的 `rem2rpx`（把 `rem` 转换成 `rpx`）；其它平台（H5、App、快应用等）传 `mode: 'rpx2rem'`（保留 `rem`）。要禁用，请传递 `false`。
+默认启用。两端的默认 `mode` 不同：
 
-> **建议禁用此项并直接用 `rem` / `px`**（见下方[单位换算：rem / px / rpx / vw](#单位换算rem--px--rpx--vw)）。`rpx` 仅小程序原生支持，跨端反而带来额外换算；`rem` / `px`（必要时配合 `vw`）在所有平台一致可用。
+- 小程序端：不传 `mode`。preset-rem-rpx 走默认的 `rem2rpx`，把 `rem` 转成 `rpx`。
+- 其它平台（H5、App、快应用等）：传 `mode: 'rpx2rem'`，保留 `rem`。
 
-除了传递 boolean 值，你也可以传递 @unocss-applet/preset-rem-rpx 的选项，具体选项请查看上方提供的文档链接，此时仍视为开启。
+传 `false` 可以禁用。
+
+> **建议禁用此项，直接用 `rem` / `px`。** 见下方[单位换算：rem / px / rpx / vw](#单位换算rem--px--rpx--vw)。`rpx` 只有小程序原生支持。跨端时它反而增加换算。`rem`、`px`（必要时配合 `vw`）在所有平台一致可用。
+
+也可以传 @unocss-applet/preset-rem-rpx 的选项，见上方链接。此时仍视为开启。
 
 ### attributify
 
 - 默认值：`false`（v0.7.0 起）
 
-是否启用 [@unocss/preset-attributify](https://unocss.dev/presets/attributify)。对于小程序平台，开启后还会自动启用 [@unocss-applet/transformer-attributify](https://github.com/unocss-applet/unocss-applet/tree/main/packages/transformer-attributify)，在构建期把属性写法编译成 `class`。
+开关 [@unocss/preset-attributify](https://unocss.dev/presets/attributify)。小程序平台开启后，还会自动启用 [@unocss-applet/transformer-attributify](https://github.com/unocss-applet/unocss-applet/tree/main/packages/transformer-attributify)。它在构建期把属性写法编译成 `class`。
 
-默认关闭。上游作者建议默认写字面 `class`，把 attributify 当成需要明确约定才用的写法（见 <https://github.com/antfu/skills/blob/main/skills/unocss/SKILL.md> 和 <https://x.com/antfu7/status/2122498642519150947>）；开启后小程序端还会多一层构建期改写，排查样式问题时既要看模板改写结果，也要看生成的 wxss。
+默认关闭。原因有两点：
 
-开启后小程序端会额外忽略 `block` 和 `fixed`（避免与小程序原生属性冲突），其它平台不忽略任何属性。
+- 上游作者建议默认写字面 `class`，只在明确约定后才用 attributify。见 <https://github.com/antfu/skills/blob/main/skills/unocss/SKILL.md> 和 <https://x.com/antfu7/status/2122498642519150947>。
+- 开启后小程序端多一层构建期改写。排查样式问题时，既要看模板改写结果，也要看生成的 wxss。
 
-除了传递 `true`，你也可以传递 @unocss/preset-attributify 的选项。此时仍视为开启，并与平台默认值浅合并，手动传递的键优先）。
+平台差异：
 
-注意：部分情况下组件库的属性命名可能会与此模式冲突，如果出现样式无效的情况，请设置 `prefixedOnly` 选项值为 `true`，只扫描前缀匹配的属性。
+- 小程序端：忽略列表设为 `['block', 'fixed']`，避免与小程序原生属性冲突。需要更多忽略项时，传 `ignoreAttributes` 覆盖。
+- 其它平台：使用上游 `preset-attributify` 的默认忽略列表。
+
+可以传 `true`，也可以传 @unocss/preset-attributify 的选项。传选项时仍视为开启，并与平台默认值浅合并。手动传的键优先。
+
+注意：组件库的属性名可能与此模式冲突。样式不生效时，把 `prefixedOnly` 设为 `true`，只扫描带前缀的属性。
 
 ```ts
 import { presetUni } from '@uni-helper/unocss-preset-uni'
@@ -183,11 +202,11 @@ export default defineConfig({
 
 ## 示例
 
-默认地，用法与 [@unocss/preset-wind3](https://unocss.dev/presets/wind3) 一致，额外支持以下功能。
+默认用法与 [@unocss/preset-wind3](https://unocss.dev/presets/wind3) 一致。此外还支持以下功能。
 
 ### 启用 Wind4
 
-`uno.preset` 在小程序与其它平台两端均生效：小程序透传给 presetApplet，其它平台直接切换到 presetWind4。
+`uno.preset` 在小程序和其它平台两端都生效。小程序端把它透传给 presetApplet。其它平台据此切换到 presetWind4。
 
 ```ts
 import { presetUni } from '@uni-helper/unocss-preset-uni'
@@ -207,24 +226,24 @@ export default defineConfig({
 
 ### 单位换算：rem / px / rpx / vw
 
-底层 wind3/wind4 的工具类**默认输出 `rem`**（如 `p-4` → `1rem`、`text-base` → `1rem`）。预设内置的 `presetRemRpx` 负责小程序端的 `rem` → `rpx` 换算。视口单位 `vw` 由 wind 直接输出，不参与换算链。
+wind3/wind4 的工具类**默认输出 `rem`**。例如 `p-4` → `1rem`，`text-base` → `1rem`。预设内置的 `presetRemRpx` 负责小程序端的 `rem` → `rpx` 换算。`vw` 由 wind 直接输出，不参与换算。
 
-> **建议直接用 `rem` / `px`（必要时配合 `vw`），不要使用 `rpx`。** `rem`（配合根字号缩放自适应）、`px`（固定尺寸）、`vw`（视口宽度比例）在所有平台都一致可用，足以覆盖绝大多数场景；`rpx` 仅小程序原生支持，跨端反而带来额外换算负担。仅当你清楚需要小程序的屏幕宽度自适应语义（750rpx = 屏幕宽度）时才考虑。
+> **建议直接用 `rem` / `px`，必要时配合 `vw`。不要使用 `rpx`。** `rem` 配合根字号缩放自适应。`px` 是固定尺寸。`vw` 是视口宽度比例。三者在所有平台都一致可用，足以覆盖绝大多数场景。`rpx` 只有小程序原生支持，跨端反而增加换算负担。仅当明确需要小程序的屏幕宽度自适应语义（750rpx = 屏幕宽度）时才考虑它。
 
 | 单位               | 机制                                              | 工具类示例 / 输出                                      |
 | ------------------ | ------------------------------------------------- | ------------------------------------------------------ |
-| `rem`（wind 默认） | 不做转换                                          | `p-4` → `1rem`                                         |
+| `rem`（wind 默认） | 不转换                                            | `p-4` → `1rem`                                         |
 | `px`               | `@unocss/preset-rem-to-px` 把 `rem` 转 `px`       | `p-4` → `16px`（默认 `baseFontSize: 16`）              |
 | `rpx`              | `presetRemRpx` 的 `rem2rpx` 模式把 `rem` 转 `rpx` | `p-4` → `32rpx`（默认 `baseFontSize: 16`、`screenWidth: 375`） |
 | `vw`               | wind 直接输出，不参与换算                         | `w-50vw` → `50vw`、`w-screen` → `100vw`                |
 
-> 小程序端的 `presetRemRpx` 默认走 `rem2rpx`，因此 `presetUni()` 在小程序默认输出 `rpx`。若要统一用 `rem` / `px`，把 `remRpx` 关掉即可（见下）。
+> 小程序端的 `presetRemRpx` 默认走 `rem2rpx`。因此 `presetUni()` 在小程序默认输出 `rpx`。要统一用 `rem` / `px`，关掉 `remRpx` 即可。
 >
-> `rpx2rem` 模式只对源值里的 `rpx` 生效；wind 工具类本身输出的是 `rem` 而非 `rpx`，所以在没有 rpx 来源时它不会改变输出。
+> `rpx2rem` 模式只处理源值里的 `rpx`。wind 工具类本身输出 `rem`，不输出 `rpx`。没有 `rpx` 来源时，这个模式不改变输出。
 
 #### 想要 rem（推荐，所有平台一致）
 
-禁用 `remRpx`，保留 wind 原生的 `rem` 输出，两端都得到 `rem`：
+禁用 `remRpx`，保留 wind 原生的 `rem` 输出。两端都得到 `rem`：
 
 ```ts
 // uno.config.ts
@@ -238,11 +257,11 @@ export default defineConfig({
 })
 ```
 
-> 小程序端用 `rem` 时，`1rem` 默认等于 `16px`（不随屏幕缩放，部分平台可能需要手动指定根字号）。若需自适应，自行让 `page` 根字号随屏幕宽度缩放（如动态设置 `html`/`page` 的 `font-size`）。
+> 小程序端用 `rem` 时，`1rem` 默认等于 `16px`，不随屏幕缩放。部分平台需要手动指定根字号。需要自适应时，让 `page` 根字号随屏幕宽度缩放，例如动态设置 `html` / `page` 的 `font-size`。
 
 #### 想要 px
 
-禁用 `remRpx`，再叠加 [`@unocss/preset-rem-to-px`](https://unocss.dev/presets/rem-to-px)（需单独安装），两端都得到 `px`：
+禁用 `remRpx`，再叠加 [`@unocss/preset-rem-to-px`](https://unocss.dev/presets/rem-to-px)。该包要单独安装。两端都得到 `px`：
 
 ```ts
 // uno.config.ts
@@ -258,11 +277,11 @@ export default defineConfig({
 })
 ```
 
-> 使用 `presetRemToPx` 时**必须禁用 `remRpx`**（`presetUni({ remRpx: false })`）。否则在小程序端 `presetRemRpx` 会先把 `rem` 转成 `rpx`，`presetRemToPx` 就没有 `rem` 可转了。两者与 `presetUni()` 的先后顺序不影响结果（UnoCSS 会在预设合并后统一执行 postprocess）。
+> 使用 `presetRemToPx` 时**必须禁用 `remRpx`**。写法是 `presetUni({ remRpx: false })`。否则小程序端的 `presetRemRpx` 先把 `rem` 转成 `rpx`，`presetRemToPx` 就没有 `rem` 可转。两者的先后顺序不影响结果。UnoCSS 在预设合并后统一执行 postprocess。
 
 #### 想要 rpx（仅小程序，不推荐）
 
-小程序默认即输出 `rpx`（无需改动）。其它平台若也要 `rpx`（一般不需要），把 `remRpx` 显式设为 `rem2rpx`：
+小程序默认输出 `rpx`，不需要改动。其它平台一般不需要 `rpx`。确实需要时，把 `remRpx` 设为 `rem2rpx`：
 
 ```ts
 presetUni({
@@ -272,7 +291,7 @@ presetUni({
 
 #### 想要 vw（视口宽度比例，无需配置）
 
-`vw` 由 wind 直接输出，所有平台一致可用，且**不受 `remRpx` / `presetRemToPx` 影响**（两者只处理 `rem` / `rpx`，不碰 `vw`）。直接使用对应工具类即可：
+`vw` 由 wind 直接输出，所有平台一致可用。它**不受 `remRpx` / `presetRemToPx` 影响**，因为这两者只处理 `rem` / `rpx`。直接使用对应工具类即可：
 
 ```html
 <!-- 任意 Nvw：1vw = 视口宽度的 1% -->
@@ -284,11 +303,11 @@ presetUni({
 <div class="h-screen"></div> <!-- height: 100vh -->
 ```
 
-> `vw`（视口宽度）、`vh`（视口高度）是 CSS 视口单位，按屏幕尺寸自适应，H5、App、小程序 webview 都支持。适合「占屏幕一定比例」的布局（如全宽容器、半屏高度），不需要任何换算配置。
+> `vw` 是视口宽度单位，`vh` 是视口高度单位。两者按屏幕尺寸自适应。H5、App、小程序 webview 都支持。适合「占屏幕一定比例」的布局，例如全宽容器、半屏高度。不需要任何换算配置。
 
 ### 按平台编写
 
-开箱即用的平台支持，允许你按平台编写相应样式。
+预设开箱即用地支持所有内置平台。你可以按平台写样式。
 
 ```html
 <!-- 只在 H5 编译出 mx-auto 类 -->
@@ -300,15 +319,15 @@ presetUni({
 <!-- 只在小程序编译出 mx-auto 类 -->
 <div class="uni-mp:mx-auto"></div>
 
-<!-- 只在微信小程序编译出 mx-auto 类，类名也可以写成 uni-mp-weixin:mx-auto -->
+<!-- 只在微信小程序编译出 mx-auto 类。类名也可以写成 uni-mp-weixin:mx-auto -->
 <div class="uni-weixin:mx-auto"></div>
 
-<!-- 只在支付宝小程序编译出 mx-auto 类，类名也可以写成 uni-alipay:mx-auto -->
+<!-- 只在支付宝小程序编译出 mx-auto 类。类名也可以写成 uni-alipay:mx-auto -->
 <div class="uni-mp-alipay:mx-auto"></div>
 ...
 ```
 
-你也可以通过自定义 `theme.platforms` 来自定义平台匹配规则:
+可以在 `theme.platforms` 里追加或覆盖匹配规则：
 
 ```ts
 import { presetUni } from '@uni-helper/unocss-preset-uni'
@@ -329,10 +348,12 @@ export default defineConfig({
 ```
 
 ```html
-<!-- 注意：你不能省略 uni- 的类名前缀 -->
+<!-- 注意：不能省略 uni- 前缀 -->
 <div class="uni-wechat:mx-auto"></div>
 <div class="uni-my-app:mx-auto"></div>
 ```
+
+方括号写法直接写平台名，例如 `uni-[mp-weixin]:mx-auto`。这种写法不查 `theme.platforms`。
 
 <details>
 
@@ -379,13 +400,15 @@ platforms = {
 
 </details>
 
-> **编辑器提示**：VSCode 的 UnoCSS 插件直接加载 `uno.config.ts`，不经过 uni-app 构建，因此无法知道当前编译平台。为此，非构建场景（`UNI_PLATFORM` 未注入）下预设会**剥离所有平台前缀**，让每个 `uni-xxx:` 工具类都正常产出 CSS 并提供悬浮提示与补全。
+> **编辑器提示**：VSCode 的 UnoCSS 插件直接加载 `uno.config.ts`，不经过 uni-app 构建。它无法知道当前编译平台。因此，非构建场景（`UNI_PLATFORM` 未注入）下，预设会**剥离所有平台前缀**。每个 `uni-xxx:` 工具类都能产出 CSS，并提供悬浮提示与补全。
 
-> 注意：编辑器预览只反映工具类本身的样式，不代表该类最终会出现在某平台产物中——是否产出仍取决于构建时的平台过滤。受支持的 vite 构建路径不受影响：`@dcloudio/vite-plugin-uni` 在加载 `uno.config.ts` 前即注入 `UNI_PLATFORM`。
+> 注意：编辑器预览只反映工具类本身的样式。它不代表该类最终会出现在某个平台的产物里。是否产出仍由构建时的平台过滤决定。受支持的 vite 构建路径不受影响：`@dcloudio/vite-plugin-uni` 在加载 `uno.config.ts` 之前就注入了 `UNI_PLATFORM`。
 
 ## API 参考
 
-除主入口 `presetUni` 外，包里还导出了预设内部各环节的构造函数和平台探测函数。它们都有默认参数，正常情况下不用管；当你要在自定义预设里复用其中一部分（例如只取平台变体、或在自己的 preset 里拼装下游预设），或者想在测试里固定某个平台跑一遍时，可以直接调用。
+除了主入口 `presetUni`，包里还导出各 builder 和平台探测函数。它们都有默认参数，正常情况下不用管。
+
+在自定义预设里复用其中一部分时，或者要在测试里固定平台时，可以直接调用它们。
 
 ### presetUni
 
@@ -393,9 +416,9 @@ platforms = {
 const presetUni: PresetFactory<object, UserUniPresetOptions>
 ```
 
-创建预设。内部按当前编译平台探测一次 `PlatformProfile`，再依次调用 `resolveOptions` → `createPresets` / `createVariants` / `createTransformers` 组装结果，并在 `configResolved` 里把 `transformerAttributify` **追加**到 `config.transformers`（用户已配置的 transformer 不会被覆盖）。
+创建预设。内部按当前编译平台探测一次 `PlatformProfile`，再依次调用 `resolveOptions`、`createPresets`、`createVariants`、`createTransformers` 组装结果。在 `configResolved` 里把 `transformerAttributify` **追加**到 `config.transformers`。用户已配置的 transformer 不会被覆盖。
 
-- 参数：`UserUniPresetOptions`，全部可选，见[选项](#选项)。
+- 参数：`UserUniPresetOptions`，全部可选。见[选项](#选项)。
 - 返回：UnoCSS `Preset`。
 
 ### detectPlatform
@@ -404,7 +427,7 @@ const presetUni: PresetFactory<object, UserUniPresetOptions>
 function detectPlatform(): PlatformProfile
 ```
 
-读一次 `@uni-helper/uni-env` 的模块级常量，返回 `{ isMp, platform }`。`platform` 就是 `process.env.UNI_PLATFORM`，在非 uni-app 构建环境（如 VSCode 的 UnoCSS 插件）里是 `undefined`。
+读取一次 `@uni-helper/uni-env` 的模块级常量，返回 `{ isMp, platform }`。`platform` 就是 `process.env.UNI_PLATFORM`。在非 uni-app 构建环境里（例如 VSCode 的 UnoCSS 插件），它是 `undefined`。
 
 ### resolveOptions
 
@@ -415,9 +438,14 @@ function resolveOptions(
 ): ResolvedUniPresetOptions
 ```
 
-把每项 `boolean | T | undefined` 归一化成 `false | T`，并按平台补默认值。`attributify` 默认关闭，只有显式开启时才注入平台默认值（小程序端 `ignoreAttributes = ['block', 'fixed']`）；`remRpx.mode` 小程序端不传、其它平台为 `'rpx2rem'`。传了具体配置时会与默认值浅合并，用户传的键优先。
+把每项 `boolean | T | undefined` 归一化成 `false | T`，并按平台补默认值。
 
-`profile` 省略时自动探测；显式传入即可在同一个进程里跑两遍不同平台的分支。
+- `attributify` 默认关闭。只有显式开启时才注入平台默认值。小程序端忽略列表为 `['block', 'fixed']`。
+- `remRpx.mode` 两端不同。小程序端不传，其它平台为 `'rpx2rem'`。
+
+传了具体配置时，与默认值浅合并。用户传的键优先。
+
+`profile` 省略时自动探测。显式传入即可在同一进程里跑两种平台。
 
 ### createPresets
 
@@ -428,7 +456,12 @@ function createPresets(
 ): Preset<any>[]
 ```
 
-按 `profile.isMp` 组装预设数组：小程序端先加 `presetLegacyCompat`，再加入 `presetApplet`；其它平台按 `options.uno.preset` 选 `presetWind3` / `presetWind4`。最后按开关追加 `presetRemRpx`、`presetAttributify`。
+按 `profile.isMp` 组装预设数组：
+
+- 小程序端：先加 `presetLegacyCompat`，再加入 `presetApplet`。
+- 其它平台：按 `options.uno.preset` 选 `presetWind3` 或 `presetWind4`。
+
+最后按开关追加 `presetRemRpx`、`presetAttributify`。
 
 ### createTransformers
 
@@ -439,7 +472,7 @@ function createTransformers(
 ): SourceCodeTransformer[]
 ```
 
-仅在小程序平台且 `attributify` 开启时返回 `[transformerAttributify(...)]`，其它情况返回空数组。
+只有小程序平台且开启 attributify 时返回 `[transformerAttributify(...)]`。其它情况返回空数组。
 
 ### createVariants
 
@@ -447,15 +480,29 @@ function createTransformers(
 function createVariants(profile?: PlatformProfile): VariantObject[]
 ```
 
-返回 `uni-<platform>:` 平台条件变体（`multiPass: true`，支持 `uni-[mp-weixin]:` 方括号写法）。构建场景下只有命中当前平台才剥离前缀，否则该工具类不产出 CSS；非构建场景（`platform === undefined`）剥离所有平台前缀。
+返回 `uni-<platform>:` 平台条件变体。特征：
+
+- `multiPass: true`，能与 `hover:` 等变体叠加。
+- 支持 `uni-[mp-weixin]:` 方括号写法。
+- 构建场景：只有命中当前平台才剥前缀。不命中时该工具类不产出 CSS。
+- 非构建场景（`platform === undefined`）：剥离所有平台前缀。
+- 带 `matchHint: { prefix: 'uni-' }`，让 UnoCSS 66.14 的变体分发跳过无关 token。
 
 ### theme
 
 ```ts
-const theme: Theme // { platforms: Record<string, string> }
+const theme: Theme // { platforms?: Record<string, string> }
 ```
 
-由 `@uni-helper/uni-env` 的 `builtInPlatforms` 派生出的 `theme.platforms` 匹配表（含去掉 `mp-` 前缀的别名，以及 `mp` / `app` / `quickapp` 三个聚合项）。`createVariants` 查这张表判断平台是否命中；你也可以在 `uno.config.ts` 的 `theme.platforms` 里覆盖或追加条目。
+`theme.platforms` 匹配表，由 `@uni-helper/uni-env` 的 `builtInPlatforms` 派生。它包含：
+
+- 每个平台名到自身。
+- 去掉 `mp-` 前缀的别名，例如 `weixin` → `mp-weixin`。
+- `mp` / `app` / `quickapp` 三个聚合项。
+
+`createVariants` 查这张表判断平台是否命中。你可以在 `uno.config.ts` 的 `theme.platforms` 里追加或覆盖条目。
+
+`platforms` 是可选字段。给 `Theme` 做类型标注时，不需要手动补它。
 
 ### 类型
 
@@ -463,17 +510,21 @@ const theme: Theme // { platforms: Record<string, string> }
 | --- | --- |
 | `UserUniPresetOptions` | `presetUni()` 的入参，等同于 `Partial<UniPresetOptions>` |
 | `UniPresetOptions` | 完整选项形状：`uno`、`remRpx`、`attributify` |
-| `ResolvedUniPresetOptions` | `resolveOptions()` 的返回值，三项都收窄为 `false \| T` |
-| `PresetAttributifyOptions` | `presetAttributify` 的选项与 `transformerAttributify` 选项的交集 |
+| `ResolvedUniPresetOptions` | `resolveOptions()` 的返回值。三项都收窄为 `false \| T` |
+| `PresetAttributifyOptions` | `presetAttributify` 选项与 `transformerAttributify` 选项的交集 |
 | `PlatformProfile` | `{ isMp: boolean; platform: BuiltInPlatform \| undefined }` |
-| `Theme` | 复用 `@unocss/preset-mini` 的 `Theme`，额外声明了 `platforms` 字段 |
+| `Theme` | 复用 `@unocss/preset-mini` 的 `Theme`，额外声明可选的 `platforms` 字段 |
 
 ### 破坏性变更
 
+#### v0.8.0
+
+无破坏性变更。依赖基线升到 `unocss ~66.14.0` / `unocss-applet ^0.18.1`。unocss-applet 0.17 与 0.18 改进了类名别名、通配变体和源码改写。升级后请全量重建模板与 CSS。新旧产物混用会出现类名对不上。
+
 #### v0.7.0
 
-- `attributify` 默认值从开启改为关闭。依赖属性写法的项目需要显式传 `attributify: true`，否则模板里的 `p="4"`、`container mx-auto` 这类属性不再生成样式。之前明确传 `false` 的项目不受影响。
-- 依赖基线升到 `unocss ~66.13.0` / `unocss-applet ^0.16.2`。`unocss-applet 0.16.2` 把类名别名从 `_a_` 换成按英文名称的别名（如 `/` → `_slash_`、`.` → `_dot_`），升级后需要全量重建模板与 CSS，新旧产物混用会出现类名对不上。
+- `attributify` 默认值从开启改为关闭。依赖属性写法的项目要显式传 `attributify: true`。否则模板里的 `p="4"`、`container mx-auto` 这类属性不再生成样式。之前明确传 `false` 的项目不受影响。
+- 依赖基线升到 `unocss ~66.13.0` / `unocss-applet ^0.16.2`。`unocss-applet 0.16.2` 把类名别名从 `_a_` 换成按英文名称的别名，例如 `/` → `_slash_`、`.` → `_dot_`。升级后要全量重建模板与 CSS。新旧产物混用会出现类名对不上。
 
 ## 参与贡献
 
