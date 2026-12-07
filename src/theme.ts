@@ -3,23 +3,20 @@ import { builtInPlatforms } from '@uni-helper/uni-env'
 
 declare module '@unocss/preset-mini' {
   interface Theme {
-    platforms: Record<string, string>
+    platforms?: Record<string, string>
   }
 }
 
-// 从内置平台列表生成 platforms 主题表：
-// - 每个平台名都映射到自己（比如 'mp-weixin' -> 'mp-weixin'）；
-// - 再生成去掉 'mp-' 前缀的别名（比如 'weixin' -> 'mp-weixin'），写 `uni-weixin:mx-auto` 更省事。
-// variants.ts 查这张表来决定 `uni-xxx:` 有没有命中当前平台。
+// 平台匹配表，由内置平台列表派生。createVariants 用它判断 `uni-<platform>:` 是否命中当前平台。
+// 每个平台名映射到自己。小程序平台再加一个去掉 `mp-` 前缀的别名，例如 `weixin` 映射到 `mp-weixin`。
+// 用户可以在 uno.config.ts 的 theme.platforms 里追加或覆盖条目。
 export const theme: Theme = {
-  platforms: builtInPlatforms.reduce((acc, platform) => {
-    acc[platform] = platform
-    const withoutPrefix = platform.replace(/^mp-/, '')
-    if (withoutPrefix && withoutPrefix !== platform)
-      acc[withoutPrefix] = platform
-    return acc
-    // 初始值补充 builtInPlatforms 里没有的聚合平台名（`mp` 代表所有小程序、`quickapp` 代表快应用）；
-    // `app` 已经在 builtInPlatforms 里了，留着只是为了稳妥，reduce 会再写一次同样的值。
-    // `as any` 是为了让这个还没填完的初始值过类型检查。
-  }, { mp: 'mp', app: 'app', quickapp: 'quickapp' } as any),
-} as const
+  // 初始值补充聚合平台名：`mp` 代表所有小程序，`quickapp` 代表快应用。
+  platforms: builtInPlatforms.reduce<Record<string, string>>((platforms, platform) => {
+    platforms[platform] = platform
+    const alias = platform.replace(/^mp-/, '')
+    if (alias !== platform)
+      platforms[alias] = platform
+    return platforms
+  }, { mp: 'mp', app: 'app', quickapp: 'quickapp' }),
+}

@@ -9,17 +9,18 @@ import { presetApplet, presetRemRpx } from 'unocss-applet'
 import { detectPlatform } from './platform'
 
 /**
- * 根据处理好的选项组装预设列表：
- * 小程序端额外叠加 presetLegacyCompat，并按平台在 presetApplet / presetWind3(4) 之间切换；
- * 再按开关加上 presetRemRpx、presetAttributify。
+ * 按处理好的选项组装预设列表。
  *
- * 第二个参数 `profile` 表示当前编译平台，不传就自动探测。测试时可以手动传入，方便分别跑两种平台。
+ * 小程序端先加 `presetLegacyCompat`，把新色彩空间回退成兼容写法。
+ * 然后加 `presetApplet`，由它按 `options.uno.preset` 选 wind3 或 wind4。
+ * 其它平台直接按 `options.uno.preset` 选 `presetWind3` / `presetWind4`。
+ * 最后按开关追加 `presetRemRpx` 和 `presetAttributify`。
  */
 export function createPresets(options: ResolvedUniPresetOptions, profile: PlatformProfile = detectPlatform()): Preset<any>[] {
   const presets: Preset<any>[] = []
 
   if (profile.isMp) {
-    // 小程序 wxss 不支持 oklch/oklab 这些新色彩空间，用 legacy-compat 回退成兼容写法。
+    // 小程序 wxss 不支持 oklch、oklab 等新色彩空间。回退成兼容写法。
     presets.push(presetLegacyCompat({
       commaStyleColorFunction: true,
       legacyColorSpace: true,
@@ -27,17 +28,14 @@ export function createPresets(options: ResolvedUniPresetOptions, profile: Platfo
   }
 
   if (options.uno) {
-    // options.uno 此时一定是 PresetAppletOptions 类型（经过 ResolvedUniPresetOptions 处理），
-    // 里面的 `preset` / `presetOptions` 两端都生效：
-    //   - 小程序平台：整个透传给 presetApplet，由它内部按 preset 选 wind3/wind4；
-    //   - 其它平台（H5、App、快应用等）：在这里直接按 preset 选 presetWind3 / presetWind4。
-    // 这样 README 说的 `uno: { preset: 'wind4' }` 两端表现一致。
+    // `options.uno` 的类型是 PresetAppletOptions。
+    // `preset` 与 `presetOptions` 在小程序和其它平台两端都生效。
     if (profile.isMp) {
       presets.push(presetApplet(options.uno))
     }
     else if (options.uno.preset === 'wind4') {
-      // PresetAppletOptions.presetOptions 是 wind3/wind4 的联合类型，TS 没法根据 preset 字段自动收窄，
-      // 所以这里按 preset 显式断言（和 presetApplet 内部处理方式一样）。
+      // presetOptions 是 wind3/wind4 的联合类型，TS 无法按 preset 字段收窄。
+      // 这里显式断言，和 presetApplet 内部的做法一致。
       presets.push(presetWind4(options.uno.presetOptions as PresetWind4Options | undefined))
     }
     else {
