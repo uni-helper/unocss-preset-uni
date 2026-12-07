@@ -50,10 +50,10 @@ allowBuilds:
 
 catalogs:
   eslint:
-    '@uni-helper/eslint-config': ^0.8.0
-    eslint: ^10.14.0
+    '@uni-helper/eslint-config': ^0.9.0
+    eslint: ^10.16.0
   types:
-    '@types/node': ^26.6.6
+    '@types/node': ^26.6.11
   typescript:
     typescript: ^6.0.3
   uni-app:
@@ -76,14 +76,14 @@ catalogs:
     '@dcloudio/uni-quickapp-webview': 3.0.0-5000720260410001
     '@dcloudio/uni-stacktracey': 3.0.0-5000720260410001
     '@dcloudio/vite-plugin-uni': 3.0.0-5000720260410001
-    '@iconify-json/carbon': ^1.2.29
-    '@uni-helper/plugin-uni': ^0.1.0
-    '@uni-helper/uni-app-types': ^1.4.0
-    '@uni-helper/uni-env': ^0.3.3
+    '@iconify-json/carbon': ^1.2.30
+    '@uni-helper/plugin-uni': ^0.1.2
+    '@uni-helper/uni-app-types': ^1.5.0
+    '@uni-helper/uni-env': ^0.4.0
     '@vue/tsconfig': ^0.9.1
     vue: ~3.4.38
     vue-i18n: ^9.13.1
-    vue-tsc: ^3.3.14
+    vue-tsc: ^3.4.0
   unocss:
     '@unocss/core': ~66.14.0
     '@unocss/eslint-config': ~66.14.0
@@ -94,7 +94,7 @@ catalogs:
     unocss-applet: ^0.18.1
   utils:
     bumpp: ^12.3.0
-    tsdown: ^0.23.4
+    tsdown: ^0.23.8
   vite:
     vite: ^5.4.21
     vitest: ^3.2.7
